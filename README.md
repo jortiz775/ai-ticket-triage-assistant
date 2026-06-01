@@ -67,21 +67,47 @@ ai-ticket-triage-assistant/
       ci.yml
 ```
 
-## Backend Setup
+## Local Setup (Windows)
 
-```bash
+Python 3.11 is required. If it is not installed, use winget:
+
+```powershell
+winget install Python.Python.3.11 --scope user --accept-package-agreements --accept-source-agreements
+```
+
+### Backend Setup
+
+```powershell
 cd backend
 python -m venv .venv
-source .venv/bin/activate
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+```
+
+Start the backend **from the `backend/` directory** — this is required so that
+`python-dotenv` can find the `.env` file in the project root:
+
+```powershell
+# Always run from backend/ — not from the project root
+cd backend
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Backend API will be available at `http://localhost:8000`.
+> **Windows note:** If the `Activate.ps1` script is not recognized (common in
+> VS Code integrated terminals), run uvicorn via the venv Python directly:
+>
+> ```powershell
+> $python = "C:\path\to\repo\backend\.venv\Scripts\python.exe"
+> Set-Location "C:\path\to\repo\backend"
+> & $python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
+> ```
 
-## Frontend Setup
+Backend API will be available at `http://localhost:8000`.  
+Interactive API docs: `http://localhost:8000/docs`.
 
-```bash
+### Frontend Setup
+
+```powershell
 cd frontend
 npm install
 npm run dev
@@ -91,11 +117,50 @@ Frontend app will be available at `http://localhost:5173`.
 
 ## Environment Variables
 
-Create a `.env` file in the project root (or copy from `.env.example`):
+Copy `.env.example` to `.env` in the project root and fill in your key:
+
+```powershell
+Copy-Item .env.example .env
+```
 
 ```env
-OPENAI_API_KEY=
+OPENAI_API_KEY=sk-...your-key-here...
 OPENAI_MODEL=gpt-4o-mini
+```
+
+### OpenAI API key — least-privilege setup
+
+This app only calls the **Chat Completions** endpoint. When creating a key at
+[platform.openai.com/api-keys](https://platform.openai.com/api-keys):
+
+1. Create a dedicated **Project** (e.g. `ai-ticket-triage`) to scope the key.
+2. Grant only **Model capabilities → Write**.
+3. Leave all other permissions (Files, Assistants, Fine-tuning, etc.) off.
+
+The `.env` file is listed in `.gitignore` and will never be committed.
+
+### Demo mode (no API key)
+
+If `OPENAI_API_KEY` is empty the app runs in **demo mode**: the backend
+returns a deterministic mock response using keyword matching. No external
+calls are made. This is useful for development and UI testing.
+
+### Troubleshooting: stale backend process
+
+If the UI returns generic responses even after setting the API key, a stale
+backend process started from a different directory may still be answering
+requests (the old process loads without the `.env` key).
+
+**Fix:** kill all processes on port 8000 and restart from `backend/`:
+
+```powershell
+# Find and kill stale processes
+netstat -ano | Select-String ":8000"
+Stop-Process -Id <PID> -Force
+
+# Restart clean
+Set-Location backend
+& ".venv\Scripts\python.exe" -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 Optional:

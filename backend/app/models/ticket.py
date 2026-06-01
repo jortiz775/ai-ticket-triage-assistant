@@ -2,7 +2,10 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+# Allowed severity values — must match the system prompt rules exactly.
 Severity = Literal["Low", "Medium", "High", "Critical"]
+
+# Allowed category values — must match the system prompt rules exactly.
 Category = Literal[
     "Azure Logic Apps",
     "Azure DevOps",
@@ -17,6 +20,7 @@ Category = Literal[
 
 
 class TicketRequest(BaseModel):
+    """Incoming request payload — the raw support ticket text."""
     ticket: str = Field(..., min_length=1, description="Support ticket description")
 
 
