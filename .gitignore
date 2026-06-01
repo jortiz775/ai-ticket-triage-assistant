@@ -19,6 +19,11 @@ htmlcov/
 .coverage
 coverage.xml
 
+# Playwright raw run artifacts (large binary files, not human-readable).
+# The HTML report (playwright-report/) and screenshots/ ARE committed
+# so anyone browsing the repo can see the app working without running it.
+test-results/
+
 # OS
 .DS_Store
 Thumbs.db
