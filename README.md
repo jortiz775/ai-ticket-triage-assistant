@@ -12,6 +12,7 @@ AI Ticket Triage Assistant is an LLM-powered internal support tool that helps en
 - React + TypeScript frontend for interactive ticket analysis
 - Backend tests with Pytest
 - Frontend tests with Vitest + React Testing Library
+- End-to-end tests with Playwright (API + browser UI, screenshots committed to repo)
 - GitHub Actions CI for test and build validation
 - Docker and docker-compose setup for local containerized runs
 
@@ -19,7 +20,7 @@ AI Ticket Triage Assistant is an LLM-powered internal support tool that helps en
 
 - **Backend:** Python 3.11+, FastAPI, Pydantic, OpenAI SDK, python-dotenv
 - **Frontend:** React, TypeScript, Vite, CSS
-- **Testing:** Pytest, Vitest, React Testing Library
+- **Testing:** Pytest, Vitest, React Testing Library, Playwright (e2e)
 - **CI/CD:** GitHub Actions
 
 ## Architecture Overview
@@ -171,20 +172,96 @@ Optional:
 
 ## How to Run Tests
 
-### Backend
+### Backend (Pytest)
 
-```bash
+Unit tests for the FastAPI routes and mock/real analyzer logic.  
+Run from the `backend/` directory with the virtual environment activated:
+
+```powershell
 cd backend
+.\.venv\Scripts\Activate.ps1   # activate the venv (Windows)
 pytest -q
 ```
 
-### Frontend
+Expected output: all tests pass with no external API calls needed (mock mode
+is used automatically when `OPENAI_API_KEY` is not set).
 
-```bash
+---
+
+### Frontend (Vitest)
+
+Component tests using React Testing Library — no browser or server required:
+
+```powershell
 cd frontend
-npm run test -- --run
+npm run test -- --run   # run once and exit
+```
+
+To also verify the production build compiles without TypeScript errors:
+
+```powershell
 npm run build
 ```
+
+---
+
+### End-to-End (Playwright)
+
+Browser + API integration tests. Playwright **auto-starts both servers** before
+the tests run, so you do not need to start them manually.
+
+> **Prerequisite (first time only):** install Node dependencies and the
+> Chromium browser from the project root:
+>
+> ```powershell
+> cd ..   # go to the project root (ai-ticket-triage-assistant/)
+> npm install
+> npx playwright install chromium
+> ```
+
+#### Run all e2e tests (backend API + browser UI)
+
+```powershell
+# From the project root
+npm run test:e2e
+```
+
+#### Run only the backend API tests (no browser)
+
+```powershell
+npm run test:e2e:api
+```
+
+#### Run only the browser UI tests
+
+```powershell
+npm run test:e2e:ui
+```
+
+#### View the HTML report
+
+After the run, open the interactive report in your browser:
+
+```powershell
+npm run report
+```
+
+The report opens at `http://localhost:9323` and contains every test step with
+its screenshot embedded inline.
+
+#### Committed screenshots
+
+Named screenshots from each test step are saved to `screenshots/` and
+committed to the repository so you can see the app working without running it:
+
+| File | What it shows |
+|---|---|
+| `01-page-load.png` | Initial page with empty form |
+| `02-empty-validation-error.png` | Validation error on empty submit |
+| `03-all-samples-verified.png` | All three sample buttons verified |
+| `04-ticket-entered.png` | Ticket text typed into textarea |
+| `05-analysis-results.png` | Full AI analysis results panel |
+| `06-button-disabled-while-loading.png` | Button disabled during API call |
 
 ## Example Input
 
